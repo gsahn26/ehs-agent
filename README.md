@@ -33,3 +33,7 @@ python3 evaluate.py
 답변 채점: `python3 grade_answers.py collect`, `check`, `grade` 순서로 실행한다.
 
 결과 보기 전용 페이지: `python3 build_site.py`로 `docs/index.html`을 만든다. 저장된 200건 시험 결과와 정답률만 보여 주며, 새 문장은 분류하지 않는다.
+
+## 온라인 시연 (Streamlit)
+
+`streamlit_app.py`를 Streamlit Community Cloud에 배포한다. Secrets에 `LLM_URL`, `LLM_API_KEY`, `LLM_MODEL`(OpenAI 호환 API)을 넣는다. 보고서의 점수는 Ollama `qwen3.5:9b-mlx`로 잰 것이며, 다른 모델을 쓰는 온라인 시연의 점수는 따로 재지 않았다.

@@ -8,7 +8,6 @@
 """
 import json
 import re
-import urllib.request
 from pathlib import Path
 
 import router
@@ -56,17 +55,7 @@ def incident_reply(text):
 
 
 def ask_model(system, user):
-    body = {
-        "model": router.MODEL,
-        "stream": False,
-        "think": False,
-        "keep_alive": "30m",
-        "options": {"temperature": 0, "num_ctx": 4096, "num_predict": 300},
-        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-    }
-    req = urllib.request.Request(router.URL, json.dumps(body).encode(), {"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=600) as res:
-        return json.load(res)["message"]["content"].strip()
+    return router.ask(system, user, 300)
 
 
 def hazard_report(text):

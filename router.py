@@ -63,18 +63,29 @@ def parse(text):
         return {"route": "OTHER", "confidence": 0.0, "severe": False, "wants_human": False}
 
 
-def classify(question):
-    body = {
-        "model": MODEL,
-        "stream": False,
-        "think": False,
-        "keep_alive": "30m",
-        "options": {"temperature": 0, "num_ctx": 4096, "num_predict": 80},
-        "messages": [{"role": "system", "content": PROMPT}, {"role": "user", "content": question}],
-    }
-    req = urllib.request.Request(URL, json.dumps(body).encode(), {"Content-Type": "application/json"})
+def ask(system, user, max_tokens, num_ctx=4096):
+    """LLM_API_KEY 가 있으면 OpenAI 호환 API(LLM_URL, LLM_MODEL), 없으면 이 컴퓨터의 Ollama."""
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+    headers = {"Content-Type": "application/json", "User-Agent": "ehs-agent"}
+    key = os.getenv("LLM_API_KEY")
+    if key:
+        url = os.environ["LLM_URL"].rstrip("/") + "/chat/completions"
+        headers["Authorization"] = f"Bearer {key}"
+        # 답하기 전에 생각하는 모델은 토큰을 더 쓰므로 여유를 둔다
+        body = {"model": os.environ["LLM_MODEL"], "temperature": 0, "max_tokens": max_tokens + 1000, "messages": messages}
+    else:
+        url = URL
+        body = {"model": MODEL, "stream": False, "think": False, "keep_alive": "30m",
+                "options": {"temperature": 0, "num_ctx": num_ctx, "num_predict": max_tokens}, "messages": messages}
+    req = urllib.request.Request(url, json.dumps(body).encode(), headers)
     with urllib.request.urlopen(req, timeout=600) as res:
-        return parse(json.load(res)["message"]["content"])
+        data = json.load(res)
+    message = data["choices"][0]["message"] if key else data["message"]
+    return (message.get("content") or "").strip()
+
+
+def classify(question):
+    return parse(ask(PROMPT, question, 80))
 
 
 def gate(d):

@@ -3,3 +3,4 @@ __pycache__/
 data/tickets.db
 .claude/
 .DS_Store
+.streamlit/secrets.toml

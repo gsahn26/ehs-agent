@@ -1,0 +1,68 @@
+"""온라인 시연용 화면 (Streamlit).  streamlit run streamlit_app.py
+
+Secrets 에 LLM_URL, LLM_API_KEY, LLM_MODEL 을 넣는다. 키는 저장소에 올리지 않는다.
+접수 내역은 접속한 사람의 화면에만 남고 새로고침하면 사라진다.
+"""
+import os
+import urllib.error
+
+import streamlit as st
+
+try:
+    for name in ("LLM_URL", "LLM_API_KEY", "LLM_MODEL"):
+        if name in st.secrets:
+            os.environ[name] = str(st.secrets[name])
+except FileNotFoundError:
+    pass
+
+from agent import respond  # noqa: E402
+
+NAMES = {"INCIDENT": "사고 발생", "HAZARD": "위험 제보", "RULE_QA": "안전수칙 질문", "OTHER": "범위 밖"}
+LIMIT = 20  # 한 접속에서 보낼 수 있는 문의 수. 무료 제공량을 아끼기 위한 것
+
+st.set_page_config(page_title="EHS 도우미", page_icon="⛑️")
+st.title("EHS 도우미 (물류 창고)")
+st.caption("실습용입니다. 급한 사고는 먼저 119에 신고하세요. 이 챗봇은 119에 신고하지 않습니다. "
+           "개인정보는 입력하지 마세요. 입력한 글은 외부 AI 서비스로 전송됩니다.")
+
+if "items" not in st.session_state:
+    st.session_state["items"] = []
+items = st.session_state["items"]
+
+
+def show(item):
+    st.chat_message("user").write(item["text"])
+    with st.chat_message("assistant"):
+        box = st.error if item["urgent"] else st.info
+        box(item["reply"].replace("\n", "  \n"))
+        reason = f"예 ({item['reason']})" if item["escalate"] else "아니오"
+        st.caption(f"범주: {NAMES[item['route']]} · 확신도: {item['confidence']:.2f} · 넘기기: {reason}")
+
+
+chat_tab, list_tab = st.tabs(["채팅", "분류 목록"])
+text = st.chat_input("무슨 일인지 적어 주세요", max_chars=500, disabled=len(items) >= LIMIT)
+
+with chat_tab:
+    st.write("예: 지게차에 동료 발이 깔렸어요 / 냉동창고에서는 몇 분 일하고 쉬어요?")
+    if text:
+        try:
+            with st.spinner("확인하고 있습니다…"):
+                result = respond(text)
+            if result["ticket"]:
+                number = sum(1 for x in items if x["ticket"]) + 1
+                result["reply"] += f"\n접수번호: EHS-{number:03}"
+                if result["escalate"]:
+                    result["reply"] += " (EHS 담당자에게 연결: 시연이라 실제로 알리지는 않습니다)"
+            items.append({"text": text, **result})
+        except (urllib.error.URLError, TimeoutError, KeyError):
+            st.error("지금은 모델에 연결할 수 없습니다(무료 제공량 초과일 수 있습니다). "
+                     "다친 사람이 있으면 바로 119에 신고하세요.")
+    for item in items:
+        show(item)
+
+with list_tab:
+    if not items:
+        st.write("아직 문의가 없습니다.")
+    for item in reversed(items):
+        with st.expander(f"{NAMES[item['route']]} · {item['text']}"):
+            show(item)
