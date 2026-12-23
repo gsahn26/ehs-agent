@@ -223,6 +223,8 @@ flowchart LR
 - 처음에는 Groq를 쓰려 했으나 로그인 화면에서 오류가 나서(원인은 확인하지 못함) Gemini `gemini-3.5-flash-lite`로 바꿨다.
 - API 키는 저장소에 올리지 않고 Streamlit의 Secrets에만 넣었다.
 - 접수 내역은 접속한 화면에만 남고, 한 접속당 20건까지 보낼 수 있다.
+- 화면은 로컬 앱과 같은 흑백 매킨토시 스타일([web/streamlit_retro.css](web/streamlit_retro.css))로 맞췄다.
+- 분류 목록 아래에는 저장해 둔 시험 데이터 200건(합성 문장, Ollama 분류 결과)을 보여 준다.
 
 **배포 후 확인하고 고친 것**
 
