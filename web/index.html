@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EHS 도우미</title>
+<link rel="stylesheet" href="/retro.css">
+</head>
+<body>
+<div class="window">
+<div class="titlebar"><span class="close"></span><b>EHS 도우미 (물류 창고)</b></div>
+<div class="content">
+<h1>EHS 도우미 <small>(물류 창고)</small></h1>
+<p>실습용입니다. 급한 사고는 <b>먼저 119</b>에 신고하세요. <a href="/logs">분류 목록</a> · <a href="/admin">담당자 화면</a></p>
+<div id="log"></div>
+<form id="form">
+  <input id="text" maxlength="500" placeholder="무슨 일인지 적어 주세요" autocomplete="off">
+  <button id="send">보내기</button>
+</form>
+</div>
+</div>
+<script>
+const NAMES = {INCIDENT: "사고 발생", HAZARD: "위험 제보", RULE_QA: "안전수칙 질문", OTHER: "범위 밖"};
+function add(text, cls) {
+  const el = document.createElement("div");
+  el.className = "msg " + cls;
+  el.textContent = text;
+  log.append(el);
+  el.scrollIntoView({block: "nearest"});
+  return el;
+}
+form.onsubmit = async (e) => {
+  e.preventDefault();
+  const message = text.value.trim();
+  if (!message) return;
+  add(message, "me");
+  text.value = "";
+  send.disabled = true;
+  const wait = add("확인하고 있습니다…", "");
+  try {
+    const res = await fetch("/api/chat", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({message})});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    wait.textContent = data.reply;
+    if (data.urgent) wait.classList.add("urgent");
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.textContent = `범주: ${NAMES[data.route]} · 확신도: ${data.confidence.toFixed(2)} · 넘기기: ${data.escalate ? "예 (" + data.reason + ")" : "아니오"}`;
+    wait.append(meta);
+  } catch (err) {
+    wait.textContent = err.message + "\n다친 사람이 있으면 바로 119에 신고하세요.";
+    wait.classList.add("urgent");
+  }
+  send.disabled = false;
+  wait.scrollIntoView({block: "nearest"});
+};
+</script>
+</body>
+</html>

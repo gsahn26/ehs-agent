@@ -1,0 +1,37 @@
+/* 흑백 클래식 매킨토시 스타일 */
+*{box-sizing:border-box}
+body{margin:0;padding:24px 12px;color:#000;font-family:Monaco,"AppleGothic",monospace;font-size:14px;line-height:1.6;
+  background:#fff repeating-conic-gradient(#000 0 25%,#fff 0 50%) 0 0/4px 4px}
+.window{max-width:760px;margin:0 auto;background:#fff;border:2px solid #000;box-shadow:4px 4px 0 #000}
+.titlebar{display:flex;align-items:center;gap:10px;padding:5px 8px;border-bottom:2px solid #000;
+  background:repeating-linear-gradient(#000 0 1px,#fff 1px 3px)}
+.titlebar .close{width:14px;height:14px;background:#fff;border:2px solid #000;box-shadow:0 0 0 3px #fff}
+.titlebar b{margin:0 auto;padding:0 12px;background:#fff}
+.content{padding:16px}
+h1{display:none}
+a{color:#000}
+a:hover{background:#000;color:#fff}
+button{font:inherit;padding:6px 16px;background:#fff;color:#000;border:2px solid #000;border-radius:8px;box-shadow:2px 2px 0 #000;cursor:pointer}
+button:active,button.on{background:#000;color:#fff}
+button:disabled{opacity:.4}
+input{flex:1;min-width:0;font:inherit;padding:10px;border:2px solid #000;border-radius:0;box-shadow:inset 2px 2px 0 #000}
+form{display:flex;gap:10px;margin-top:14px}
+#log{display:flex;flex-direction:column;gap:12px;min-height:45vh}
+.msg{max-width:92%;padding:10px 14px;background:#fff;border:2px solid #000;box-shadow:3px 3px 0 #000;white-space:pre-wrap}
+.me{align-self:flex-end;background:#000;color:#fff}
+.msg.urgent,.t.urgent{border:6px double #000}
+.meta{margin-top:8px;padding-top:6px;border-top:1px dashed #000;font-size:12px}
+nav{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 16px}
+.t{margin:12px 0;padding:10px 14px;border:2px solid #000;box-shadow:3px 3px 0 #000;white-space:pre-wrap}
+.done{opacity:.4}
+details{margin:12px 0;border:2px solid #000;box-shadow:3px 3px 0 #000}
+summary{display:flex;gap:10px;align-items:center;padding:10px 12px;cursor:pointer}
+details[open] summary{background:#000;color:#fff}
+details[open] summary .tag{border-color:#fff}
+details.urgent{border:6px double #000}
+details.urgent .tag{font-weight:bold;background:#000;color:#fff}
+.tag{font-size:12px;border:1px solid #000;padding:1px 6px;white-space:nowrap}
+.one{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.time{font-size:12px;white-space:nowrap}
+.body{padding:2px 14px 14px;white-space:pre-wrap}
+h4{margin:12px 0 4px;font-size:12px;text-decoration:underline}

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EHS 담당자 화면</title>
+<link rel="stylesheet" href="/retro.css">
+</head>
+<body>
+<div class="window">
+<div class="titlebar"><span class="close"></span><b>접수 목록</b></div>
+<div class="content">
+<h1>접수 목록</h1>
+<p>긴급한 것부터 보입니다. 5초마다 새로 읽습니다. <a href="/">채팅 화면</a> · <a href="/logs">분류 목록</a></p>
+<div id="list"></div>
+</div>
+</div>
+<script>
+async function load() {
+  const rows = await (await fetch("/api/tickets")).json();
+  list.replaceChildren(...rows.map((t) => {
+    const el = document.createElement("div");
+    el.className = "t" + (t.urgent ? " urgent" : "") + (t.done ? " done" : "");
+    el.textContent = `EHS-${String(t.id).padStart(3, "0")} · ${t.created} · ${t.route}${t.urgent ? " · 긴급" : ""}${t.escalated ? " · 담당자 연결 (" + t.reason + ")" : ""}\n원문: ${t.text}\n장소: ${t.place}\n내용: ${t.content}\n`;
+    if (!t.done) {
+      const b = document.createElement("button");
+      b.textContent = "처리 완료";
+      b.onclick = async () => {
+        await fetch("/api/done", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({id: t.id})});
+        load();
+      };
+      el.append(b);
+    }
+    return el;
+  }));
+  if (!rows.length) list.textContent = "접수된 건이 없습니다.";
+}
+load();
+setInterval(load, 5000);
+</script>
+</body>
+</html>

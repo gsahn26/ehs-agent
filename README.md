@@ -1,0 +1,31 @@
+# EHS 도우미 (물류 창고)
+
+현장 직원의 안전 신고와 질문을 받는 라우팅 에이전트. 실습용이며 안전수칙은 가상 문서다.
+
+## 실행
+
+설치할 파이썬 패키지는 없다. [Ollama](https://ollama.com)와 모델이 필요하다.
+
+```bash
+ollama pull qwen3.5:9b-mlx
+```
+
+```bash
+ollama serve
+```
+
+```bash
+python3 app.py
+```
+
+채팅 화면은 http://127.0.0.1:8000, 분류 목록은 http://127.0.0.1:8000/logs, 담당자 화면은 http://127.0.0.1:8000/admin 이다. 보고서는 [REPORT.md](REPORT.md).
+
+## 평가
+
+```bash
+python3 evaluate.py
+```
+
+`holdout` 평가는 고치기를 마친 뒤 한 번만 실행한다: `python3 evaluate.py holdout`
+
+답변 채점: `python3 grade_answers.py collect`, `check`, `grade` 순서로 실행한다.

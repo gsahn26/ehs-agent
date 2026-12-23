@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EHS 분류 목록</title>
+<link rel="stylesheet" href="/retro.css">
+</head>
+<body>
+<div class="window">
+<div class="titlebar"><span class="close"></span><b>분류 목록</b></div>
+<div class="content">
+<h1>분류 목록</h1>
+<p>문의를 누르면 전체 내용이 보입니다. <a href="/">채팅 화면</a> · <a href="/admin">담당자 화면</a></p>
+<nav id="filters"></nav>
+<div id="list"></div>
+</div>
+</div>
+<script>
+const NAMES = {INCIDENT: "사고 발생", HAZARD: "위험 제보", RULE_QA: "안전수칙 질문", OTHER: "범위 밖"};
+const opened = new Set();
+let rows = [], filter = "", shown = "";
+
+function el(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+}
+function draw() {
+  filters.replaceChildren(...["", ...Object.keys(NAMES)].map((key) => {
+    const count = key ? rows.filter((r) => r.route === key).length : rows.length;
+    const b = el("button", `${key ? NAMES[key] : "전체"} ${count}`, key === filter ? "on" : "");
+    b.onclick = () => { filter = key; draw(); };
+    return b;
+  }));
+  const items = rows.filter((r) => !filter || r.route === filter).map((r) => {
+    const box = el("details", undefined, r.urgent ? "urgent" : "");
+    box.open = opened.has(r.id);
+    box.ontoggle = () => box.open ? opened.add(r.id) : opened.delete(r.id);
+    const head = el("summary");
+    head.append(el("span", NAMES[r.route], "tag"), el("span", r.text, "one"), el("span", r.created, "time"));
+    const body = el("div", undefined, "body");
+    body.append(
+      el("h4", "전체 문의 내용"), el("div", r.text),
+      el("h4", "챗봇의 답"), el("div", r.reply),
+      el("h4", "분류 정보"),
+      el("div", `범주: ${NAMES[r.route]} · 확신도: ${r.confidence.toFixed(2)} · 넘기기: ${r.escalated ? "예 (" + r.reason + ")" : "아니오"}`),
+    );
+    box.append(head, body);
+    return box;
+  });
+  list.replaceChildren(...items);
+  if (!items.length) list.textContent = "문의가 없습니다.";
+}
+async function load() {
+  const text = await (await fetch("/api/logs")).text();
+  if (text === shown) return;  // 바뀐 것이 없으면 읽던 화면을 그대로 둔다
+  shown = text;
+  rows = JSON.parse(text);
+  draw();
+}
+load();
+setInterval(load, 5000);
+</script>
+</body>
+</html>
