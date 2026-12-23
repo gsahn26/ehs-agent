@@ -93,7 +93,7 @@ with list_tab:
     saved = json.loads((Path(__file__).parent / "results" / "stress200.json").read_text(encoding="utf-8"))
     right = sum(x["route"] == x["expected"] for x in saved)
     st.write(f"**저장된 시험 데이터 {len(saved)}건** · 예상 범주와 일치 {right}건")
-    st.caption("AI가 만든 합성 문장을 내 컴퓨터의 Ollama 모델로 분류해 저장한 결과입니다. 지금 화면의 모델이 분류한 것이 아닙니다.")
+    st.caption("AI가 만든 합성 문장을 내 컴퓨터의 Ollama 모델로 분류해 저장한 결과입니다. 지금 화면의 모델이 분류한 것이 아닙니다. 넘기기 값은 규칙을 넓히기 전의 것입니다.")
     pick = st.selectbox("범주", ["전체", *NAMES.values(), "틀린 것만"])
     rows = [
         {"문장": x["input"], "예상": NAMES[x["expected"]], "분류": NAMES[x["route"]],

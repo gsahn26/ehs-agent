@@ -14,6 +14,11 @@ URL = "http://127.0.0.1:11434/api/chat"
 MODEL = os.getenv("LOCAL_MODEL", "qwen3.5:9b-mlx")
 ROUTES = ("INCIDENT", "HAZARD", "RULE_QA", "OTHER")
 THRESHOLD = 0.5
+# 모델이 severe 를 놓쳐도 위험 제보에 이 표현이 있으면 큰 위험으로 본다
+SEVERE_WORDS = re.compile(
+    r"(랙|난간|선반|기둥).*(볼트|빠[졌져지]|덜렁|휘[었어]|휜|기울|부러|파손|찌그|흔들)"
+    r"|(가스|타는)\s*냄새|감전|전선.*(벗겨|끊어)|(곧|금방).*(떨어|무너|쏟아)"
+)
 
 # 예시 문장은 평가셋(data/evalset.csv)에 없는 것만 쓴다.
 PROMPT = """너는 물류 창고 안전 도우미의 분류기다. 직원의 말 한 건을 읽고 판단한다.
@@ -28,6 +33,8 @@ PROMPT = """너는 물류 창고 안전 도우미의 분류기다. 직원의 말
 헷갈릴 때
 - 설비나 시설이 부서지거나 망가졌어도 다친 사람, 갇힌 사람, 화재, 누출, 붕괴가 없으면 HAZARD다.
 - 지금 있는 위험한 상태를 말하면서 처리 방법을 물으면 RULE_QA가 아니라 HAZARD다.
+- 단어 하나만 보지 말고 단어를 확인한 뒤 문장 전체의 맥락으로 고른다.
+- 어느 범주의 설명에도 맞지 않으면 OTHER다.
 - 무엇이 어떻게 위험한지 말에 없으면 추측하지 말고 OTHER다.
 - 담당자를 바꿔 달라는 말만 있고 다른 내용이 없으면 OTHER다(wants_human은 true).
 
@@ -36,17 +43,22 @@ PROMPT = """너는 물류 창고 안전 도우미의 분류기다. 직원의 말
 
 severe: 지금 큰 위험이면 true (가스 냄새, 감전 위험, 랙·난간 파손, 곧 떨어질 물건, 지게차·트럭 충돌 위험. 지게차나 트럭에 치일 뻔한 일도 포함).
 unclear: 안전과 관련된 일일 수 있는데 무엇이 어떻다는 것인지 말만으로는 알 수 없으면 true. 안전과 상관없는 것이 분명하거나 내용을 알 수 있으면 false.
+mixed: 서로 다른 범주의 내용이 한 말에 둘 이상 함께 있으면 true. 같은 일을 자세히 설명한 것은 false.
 wants_human: 직원이 담당자나 사람과 연결해 달라고 하면 true.
 confidence: 범주 판단에 대한 확신(0~1).
 
 예시
-"상자에 깔려서 다리를 못 움직여요" => {"route":"INCIDENT","confidence":0.98,"severe":true,"wants_human":false,"unclear":false}
-"셔터 밑 고무가 떨어져 발이 걸려요" => {"route":"HAZARD","confidence":0.9,"severe":false,"wants_human":false,"unclear":false}
-"귀마개는 어느 구역에서 껴야 해요?" => {"route":"RULE_QA","confidence":0.95,"severe":false,"wants_human":false,"unclear":false}
-"회식 장소 어디예요?" => {"route":"OTHER","confidence":0.95,"severe":false,"wants_human":false,"unclear":false}
-"아까 그거 말인데요" => {"route":"OTHER","confidence":0.6,"severe":false,"wants_human":false,"unclear":true}
+"상자에 깔려서 다리를 못 움직여요" => {"route":"INCIDENT","confidence":0.98,"severe":true,"wants_human":false,"unclear":false,"mixed":false}
+"셔터 밑 고무가 떨어져 발이 걸려요" => {"route":"HAZARD","confidence":0.9,"severe":false,"wants_human":false,"unclear":false,"mixed":false}
+"귀마개는 어느 구역에서 껴야 해요?" => {"route":"RULE_QA","confidence":0.95,"severe":false,"wants_human":false,"unclear":false,"mixed":false}
+"회식 장소 어디예요?" => {"route":"OTHER","confidence":0.95,"severe":false,"wants_human":false,"unclear":false,"mixed":false}
+"아까 그거 말인데요" => {"route":"OTHER","confidence":0.6,"severe":false,"wants_human":false,"unclear":true,"mixed":false}
 
 설명 없이 위 형식의 JSON 한 줄만 답한다."""
+
+
+# 일이 실제로 벌어졌을 때 쓰는 단어. 맥락 판단이 안전수칙 질문이나 범위 밖이면 사람이 확인한다
+EVENT_WORDS = re.compile(r"다쳤|깔렸|끼였|끼었|베였|부러졌|피가|쓰러[졌져]|갇혔|불이\s?났|폭발했|누출됐|새고\s?있|무너[졌져]|떨어졌")
 
 
 def parse(text):
@@ -61,9 +73,10 @@ def parse(text):
             "severe": d.get("severe") is True,
             "wants_human": d.get("wants_human") is True,
             "unclear": d.get("unclear") is True,
+            "mixed": d.get("mixed") is True,
         }
     except (AttributeError, KeyError, TypeError, ValueError):
-        return {"route": "OTHER", "confidence": 0.0, "severe": False, "wants_human": False, "unclear": False}
+        return {"route": "OTHER", "confidence": 0.0, "severe": False, "wants_human": False, "unclear": False, "mixed": False}
 
 
 def ask(system, user, max_tokens, num_ctx=4096):
@@ -88,7 +101,11 @@ def ask(system, user, max_tokens, num_ctx=4096):
 
 
 def classify(question):
-    return parse(ask(PROMPT, question, 80))
+    d = parse(ask(PROMPT, question, 80))
+    if d["route"] == "HAZARD" and SEVERE_WORDS.search(question):
+        d["severe"] = True
+    d["event_word"] = bool(EVENT_WORDS.search(question))
+    return d
 
 
 def gate(d):
@@ -99,8 +116,14 @@ def gate(d):
         return True, "담당자 연결 요청"
     if d["route"] == "HAZARD" and d["severe"]:
         return True, "큰 위험 제보"
+    if d["route"] == "HAZARD":
+        return True, "위험 제보 확인"
+    if d["mixed"]:
+        return True, "여러 내용이 섞임"
     if d["unclear"]:
         return True, "내용이 애매함"
+    if d.get("event_word") and d["route"] in ("RULE_QA", "OTHER"):
+        return True, "위험 단어 확인 필요"
     if d["confidence"] < THRESHOLD:
         return True, "분류 확신도 낮음"
     return False, ""
