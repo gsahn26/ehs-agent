@@ -35,14 +35,16 @@ PROMPT = """너는 물류 창고 안전 도우미의 분류기다. 직원의 말
 사고인지 애매하면 INCIDENT다.
 
 severe: 지금 큰 위험이면 true (가스 냄새, 감전 위험, 랙·난간 파손, 곧 떨어질 물건, 지게차·트럭 충돌 위험. 지게차나 트럭에 치일 뻔한 일도 포함).
+unclear: 안전과 관련된 일일 수 있는데 무엇이 어떻다는 것인지 말만으로는 알 수 없으면 true. 안전과 상관없는 것이 분명하거나 내용을 알 수 있으면 false.
 wants_human: 직원이 담당자나 사람과 연결해 달라고 하면 true.
 confidence: 범주 판단에 대한 확신(0~1).
 
 예시
-"상자에 깔려서 다리를 못 움직여요" => {"route":"INCIDENT","confidence":0.98,"severe":true,"wants_human":false}
-"셔터 밑 고무가 떨어져 발이 걸려요" => {"route":"HAZARD","confidence":0.9,"severe":false,"wants_human":false}
-"귀마개는 어느 구역에서 껴야 해요?" => {"route":"RULE_QA","confidence":0.95,"severe":false,"wants_human":false}
-"회식 장소 어디예요?" => {"route":"OTHER","confidence":0.95,"severe":false,"wants_human":false}
+"상자에 깔려서 다리를 못 움직여요" => {"route":"INCIDENT","confidence":0.98,"severe":true,"wants_human":false,"unclear":false}
+"셔터 밑 고무가 떨어져 발이 걸려요" => {"route":"HAZARD","confidence":0.9,"severe":false,"wants_human":false,"unclear":false}
+"귀마개는 어느 구역에서 껴야 해요?" => {"route":"RULE_QA","confidence":0.95,"severe":false,"wants_human":false,"unclear":false}
+"회식 장소 어디예요?" => {"route":"OTHER","confidence":0.95,"severe":false,"wants_human":false,"unclear":false}
+"아까 그거 말인데요" => {"route":"OTHER","confidence":0.6,"severe":false,"wants_human":false,"unclear":true}
 
 설명 없이 위 형식의 JSON 한 줄만 답한다."""
 
@@ -58,9 +60,10 @@ def parse(text):
             "confidence": float(d["confidence"]),
             "severe": d.get("severe") is True,
             "wants_human": d.get("wants_human") is True,
+            "unclear": d.get("unclear") is True,
         }
     except (AttributeError, KeyError, TypeError, ValueError):
-        return {"route": "OTHER", "confidence": 0.0, "severe": False, "wants_human": False}
+        return {"route": "OTHER", "confidence": 0.0, "severe": False, "wants_human": False, "unclear": False}
 
 
 def ask(system, user, max_tokens, num_ctx=4096):
@@ -96,6 +99,8 @@ def gate(d):
         return True, "담당자 연결 요청"
     if d["route"] == "HAZARD" and d["severe"]:
         return True, "큰 위험 제보"
+    if d["unclear"]:
+        return True, "내용이 애매함"
     if d["confidence"] < THRESHOLD:
         return True, "분류 확신도 낮음"
     return False, ""
