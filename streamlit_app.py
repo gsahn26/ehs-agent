@@ -41,7 +41,8 @@ def answer(item):
             result = respond(item["text"])
             if result["ticket"]:
                 number = sum(1 for x in items if x.get("ticket")) + 1
-                result["reply"] += f"\n접수번호: EHS-{number:03}"
+                result["no"] = f"EHS-{number:03}"
+                result["reply"] += f"\n접수번호: {result['no']}"
                 if result["escalate"]:
                     result["reply"] += " (EHS 담당자에게 연결: 시연이라 실제로 알리지는 않습니다)"
             item.update(result)
@@ -65,7 +66,7 @@ def submit():
     items.append({"text": st.session_state["question"]})
 
 
-chat_tab, list_tab = st.tabs(["채팅", "분류 목록"])
+chat_tab, list_tab, admin_tab = st.tabs(["채팅", "분류 목록", "담당자"])
 st.chat_input("무슨 일인지 적어 주세요", key="question", on_submit=submit,
               max_chars=500, disabled=len(items) >= LIMIT)
 
@@ -101,3 +102,17 @@ with list_tab:
         if pick == "전체" or (x["route"] != x["expected"] if pick == "틀린 것만" else NAMES[x["route"]] == pick)
     ]
     st.dataframe(rows, hide_index=True)
+
+with admin_tab:
+    st.caption("담당자에게 넘길 접수 목록입니다. 긴급한 건이 위에 옵니다. 시연용이라 실제 알림(전화, 메일, 메신저)은 보내지 않습니다.")
+    tickets = [x for x in items if x.get("ticket")]
+    if not tickets:
+        st.write("아직 접수가 없습니다. 채팅에서 사고나 위험을 알려 보세요.")
+    for item in sorted(tickets, key=lambda x: (x.get("done", False), not x["urgent"], x["no"])):
+        with st.container(border=True):
+            state = "처리 완료" if item.get("done") else ("긴급" if item["urgent"] else "대기")
+            st.write(f"**{item['no']}** · {state} · {NAMES[item['route']]}")
+            st.text(item["text"])
+            st.caption(f"넘긴 이유: {item['reason']}" if item["escalate"] else "접수만 하고 긴급 연결은 하지 않음")
+            if not item.get("done"):
+                st.button("처리 완료", key=item["no"], on_click=item.update, kwargs={"done": True})

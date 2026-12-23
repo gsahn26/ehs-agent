@@ -20,3 +20,5 @@
 [data-testid="stBottom"],[data-testid="stBottom"]>div{background:transparent}
 [data-testid="stBottomBlockContainer"]{max-width:760px;padding:8px;background:#fff;border:2px solid #000;margin-bottom:8px}
 [data-testid="stChatInput"]>div{border:2px solid #000;border-radius:0;box-shadow:inset 2px 2px 0 #000}
+.stButton button{border:2px solid #000;border-radius:8px;box-shadow:2px 2px 0 #000}
+[data-testid="stVerticalBlockBorderWrapper"],[data-testid="stLayoutWrapper"]>[data-testid="stVerticalBlock"]{border-color:#000}
