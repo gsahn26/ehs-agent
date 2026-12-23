@@ -61,6 +61,11 @@ confidence: 범주 판단에 대한 확신(0~1).
 EVENT_WORDS = re.compile(r"다쳤|깔렸|끼였|끼었|베였|부러졌|피가|쓰러[졌져]|갇혔|불이\s?났|폭발했|누출됐|새고\s?있|무너[졌져]|떨어졌")
 
 
+# 안전과 상관없는 사무·생활 단어. 이런 말의 "방법·어디서" 질문은 안전수칙 질문이 아니라 범위 밖이다
+OFFICE_WORDS = re.compile(r"연차|휴가 ?신청|급여|월급|송장|통근|식권|와이파이|프린터")
+SAFETY_WORDS = re.compile(r"안전|위험|보호|사고|다[치쳐쳤]|화재|지게차|작업")
+
+
 def parse(text):
     """모델의 답을 읽는다. 읽지 못하면 확신도 0으로 두어 사람에게 넘어가게 한다."""
     try:
@@ -104,6 +109,8 @@ def classify(question):
     d = parse(ask(PROMPT, question, 80))
     if d["route"] == "HAZARD" and SEVERE_WORDS.search(question):
         d["severe"] = True
+    if d["route"] == "RULE_QA" and OFFICE_WORDS.search(question) and not SAFETY_WORDS.search(question):
+        d["route"] = "OTHER"
     d["event_word"] = bool(EVENT_WORDS.search(question))
     return d
 
