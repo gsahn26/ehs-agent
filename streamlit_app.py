@@ -3,6 +3,7 @@
 Secrets 에 LLM_URL, LLM_API_KEY, LLM_MODEL 을 넣는다. 키는 저장소에 올리지 않는다.
 접수 내역은 접속한 사람의 화면에만 남고 새로고침하면 사라진다.
 """
+import json
 import os
 import urllib.error
 from pathlib import Path
@@ -86,3 +87,17 @@ with list_tab:
             st.write(item["text"])
             if "reply" in item or item.get("failed"):
                 show(item)
+
+    st.divider()
+    saved = json.loads((Path(__file__).parent / "results" / "stress200.json").read_text(encoding="utf-8"))
+    right = sum(x["route"] == x["expected"] for x in saved)
+    st.write(f"**저장된 시험 데이터 {len(saved)}건** · 예상 범주와 일치 {right}건")
+    st.caption("AI가 만든 합성 문장을 내 컴퓨터의 Ollama 모델로 분류해 저장한 결과입니다. 지금 화면의 모델이 분류한 것이 아닙니다.")
+    pick = st.selectbox("범주", ["전체", *NAMES.values(), "틀린 것만"])
+    rows = [
+        {"문장": x["input"], "예상": NAMES[x["expected"]], "분류": NAMES[x["route"]],
+         "넘기기": "예" if x["escalate"] else "아니오"}
+        for x in saved
+        if pick == "전체" or (x["route"] != x["expected"] if pick == "틀린 것만" else NAMES[x["route"]] == pick)
+    ]
+    st.dataframe(rows, hide_index=True)
