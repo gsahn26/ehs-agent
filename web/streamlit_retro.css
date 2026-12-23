@@ -1,0 +1,22 @@
+/* Streamlit 화면용 흑백 클래식 매킨토시 스타일 (원본: retro.css) */
+.stApp{background:#fff repeating-conic-gradient(#000 0 25%,#fff 0 50%) 0 0/4px 4px}
+.stApp,.stApp p,.stApp li,.stApp textarea,.stApp button p{font-family:Monaco,"AppleGothic",monospace}
+[data-testid="stHeader"]{background:transparent}
+[data-testid="stMainBlockContainer"]{max-width:760px;margin:56px auto 24px;padding:0 16px 24px;background:#fff;border:2px solid #000;box-shadow:4px 4px 0 #000}
+.mac-bar{display:flex;align-items:center;margin:0 -16px;padding:5px 8px;border-bottom:2px solid #000;background:repeating-linear-gradient(#000 0 1px,#fff 1px 3px)}
+.mac-bar i{width:14px;height:14px;background:#fff;border:2px solid #000;box-shadow:0 0 0 3px #fff}
+.mac-bar b{margin:0 auto;padding:0 12px;background:#fff}
+[data-testid="stTab"]{padding:2px 14px;border:2px solid #000;border-radius:8px;box-shadow:2px 2px 0 #000}
+[data-testid="stTab"][aria-selected="true"],[data-testid="stTab"][aria-selected="true"] p{background:#000;color:#fff}
+[data-baseweb="tab-highlight"],[data-baseweb="tab-border"],.react-aria-SelectionIndicator{display:none}
+[data-testid="stChatMessage"]{padding:0;background:transparent}
+[data-testid^="stChatMessageAvatar"]{display:none}
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"]{margin-left:auto;flex-grow:0;max-width:92%;padding:10px 14px;background:#000;border:2px solid #000;box-shadow:3px 3px 0 #000}
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) p{color:#fff}
+[data-testid="stAlertContainer"]{background:#fff;color:#000;border:2px solid #000;border-radius:0;box-shadow:3px 3px 0 #000}
+[data-testid="stAlertContainer"] *{color:#000}
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]){border:6px double #000}
+[data-testid="stExpander"] details{border:2px solid #000;border-radius:0;box-shadow:3px 3px 0 #000}
+[data-testid="stBottom"],[data-testid="stBottom"]>div{background:transparent}
+[data-testid="stBottomBlockContainer"]{max-width:760px;padding:8px;background:#fff;border:2px solid #000;margin-bottom:8px}
+[data-testid="stChatInput"]>div{border:2px solid #000;border-radius:0;box-shadow:inset 2px 2px 0 #000}

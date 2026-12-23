@@ -5,6 +5,7 @@ Secrets 에 LLM_URL, LLM_API_KEY, LLM_MODEL 을 넣는다. 키는 저장소에 �
 """
 import os
 import urllib.error
+from pathlib import Path
 
 import streamlit as st
 
@@ -21,7 +22,9 @@ NAMES = {"INCIDENT": "사고 발생", "HAZARD": "위험 제보", "RULE_QA": "안
 LIMIT = 20  # 한 접속에서 보낼 수 있는 문의 수. 무료 제공량을 아끼기 위한 것
 
 st.set_page_config(page_title="EHS 도우미", page_icon="⛑️")
-st.title("EHS 도우미 (물류 창고)")
+css = (Path(__file__).parent / "web" / "streamlit_retro.css").read_text(encoding="utf-8")
+st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
+st.markdown('<div class="mac-bar"><i></i><b>EHS 도우미 (물류 창고)</b></div>', unsafe_allow_html=True)
 st.caption("실습용입니다. 급한 사고는 먼저 119에 신고하세요. 이 챗봇은 119에 신고하지 않습니다. "
            "개인정보는 입력하지 마세요. 입력한 글은 외부 AI 서비스로 전송됩니다.")
 
