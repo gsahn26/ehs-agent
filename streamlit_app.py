@@ -30,39 +30,56 @@ if "items" not in st.session_state:
 items = st.session_state["items"]
 
 
-def show(item):
-    st.chat_message("user").write(item["text"])
-    with st.chat_message("assistant"):
-        box = st.error if item["urgent"] else st.info
-        box(item["reply"].replace("\n", "  \n"))
-        reason = f"예 ({item['reason']})" if item["escalate"] else "아니오"
-        st.caption(f"범주: {NAMES[item['route']]} · 확신도: {item['confidence']:.2f} · 넘기기: {reason}")
-
-
-chat_tab, list_tab = st.tabs(["채팅", "분류 목록"])
-text = st.chat_input("무슨 일인지 적어 주세요", max_chars=500, disabled=len(items) >= LIMIT)
-
-with chat_tab:
-    st.write("예: 지게차에 동료 발이 깔렸어요 / 냉동창고에서는 몇 분 일하고 쉬어요?")
-    if text:
-        try:
-            with st.spinner("확인하고 있습니다…"):
-                result = respond(text)
+def answer(item):
+    """아직 답이 없는 문의를 처리해 item 에 바로 적는다. 중간에 끊겨도 다음 실행에서 이어서 처리한다."""
+    try:
+        with st.spinner("확인하고 있습니다…"):
+            result = respond(item["text"])
             if result["ticket"]:
-                number = sum(1 for x in items if x["ticket"]) + 1
+                number = sum(1 for x in items if x.get("ticket")) + 1
                 result["reply"] += f"\n접수번호: EHS-{number:03}"
                 if result["escalate"]:
                     result["reply"] += " (EHS 담당자에게 연결: 시연이라 실제로 알리지는 않습니다)"
-            items.append({"text": text, **result})
-        except (urllib.error.URLError, TimeoutError, KeyError):
-            st.error("지금은 모델에 연결할 수 없습니다(무료 제공량 초과일 수 있습니다). "
-                     "다친 사람이 있으면 바로 119에 신고하세요.")
+            item.update(result)
+    except (OSError, KeyError, ValueError):  # URLError, TimeoutError 는 OSError 에 포함된다
+        item["failed"] = True
+
+
+def show(item):
+    if item.get("failed"):
+        st.error("지금은 모델에 연결할 수 없습니다(무료 제공량 초과일 수 있습니다). "
+                 "다친 사람이 있으면 바로 119에 신고하세요.")
+        return
+    box = st.error if item["urgent"] else st.info
+    box(item["reply"].replace("\n", "  \n"))
+    reason = f"예 ({item['reason']})" if item["escalate"] else "아니오"
+    st.caption(f"범주: {NAMES[item['route']]} · 확신도: {item['confidence']:.2f} · 넘기기: {reason}")
+
+
+def submit():
+    # 답을 만드는 중에 다음 문장을 보내면 화면이 다시 실행된다. 여기서 먼저 담아야 앞 문장이 안 사라진다.
+    items.append({"text": st.session_state["question"]})
+
+
+chat_tab, list_tab = st.tabs(["채팅", "분류 목록"])
+st.chat_input("무슨 일인지 적어 주세요", key="question", on_submit=submit,
+              max_chars=500, disabled=len(items) >= LIMIT)
+
+with chat_tab:
+    st.write("예: 지게차에 동료 발이 깔렸어요 / 냉동창고에서는 몇 분 일하고 쉬어요?")
     for item in items:
-        show(item)
+        st.chat_message("user").write(item["text"])
+        with st.chat_message("assistant"):
+            if "reply" not in item and not item.get("failed"):
+                answer(item)
+            show(item)
 
 with list_tab:
     if not items:
         st.write("아직 문의가 없습니다.")
     for item in reversed(items):
-        with st.expander(f"{NAMES[item['route']]} · {item['text']}"):
-            show(item)
+        name = "연결 실패" if item.get("failed") else NAMES.get(item.get("route"), "처리 중")
+        with st.expander(f"{name} · {item['text']}"):
+            st.write(item["text"])
+            if "reply" in item or item.get("failed"):
+                show(item)
