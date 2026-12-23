@@ -29,3 +29,5 @@ python3 evaluate.py
 `holdout` 평가는 고치기를 마친 뒤 한 번만 실행한다: `python3 evaluate.py holdout`
 
 답변 채점: `python3 grade_answers.py collect`, `check`, `grade` 순서로 실행한다.
+
+결과 보기 전용 페이지: `python3 build_site.py`로 `docs/index.html`을 만든다. 저장된 200건 시험 결과와 정답률만 보여 주며, 새 문장은 분류하지 않는다.
