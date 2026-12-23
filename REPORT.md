@@ -1,5 +1,7 @@
 # EHS 도우미: 라우팅 에이전트 프로젝트 보고서
 
+**직접 입력해 보기 (배포):** https://ehs-warehouse-gsahn26.streamlit.app (Gemini `gemini-3.5-flash-lite` 사용. 아래 점수는 이 모델로 잰 것이 아니다. 개인정보와 실제 사고 정보는 넣지 않는다)
+
 **분류 결과 보기 (배포):** https://ehs-agent-five.vercel.app (저장된 시험 결과와 정답률. 새 문장 분류는 로컬에서만 된다)
 
 ## 1. 주제와 입력
