@@ -106,6 +106,8 @@ with list_tab:
 with admin_tab:
     st.caption("담당자에게 넘길 접수 목록입니다. 긴급한 건이 위에 옵니다. 시연용이라 실제 알림(전화, 메일, 메신저)은 보내지 않습니다.")
     tickets = [x for x in items if x.get("ticket")]
+    for n, x in enumerate(tickets, 1):  # 앱이 새 코드로 바뀌기 전에 접수된 건에는 번호가 없다
+        x.setdefault("no", f"EHS-{n:03}")
     if not tickets:
         st.write("아직 접수가 없습니다. 채팅에서 사고나 위험을 알려 보세요.")
     for item in sorted(tickets, key=lambda x: (x.get("done", False), not x["urgent"], x["no"])):
